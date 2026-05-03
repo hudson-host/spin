@@ -1,0 +1,2916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpinPick & Would You Rather</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e14;
+    --surface: #16161f;
+    --surface2: #1e1e2a;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0eff8;
+    --text-muted: rgba(240,239,248,0.5);
+    --accent: #c084fc;
+    --accent2: #818cf8;
+    --accent3: #34d399;
+    --danger: #f87171;
+    --radius: 14px;
+    --shadow: 0 4px 32px rgba(0,0,0,0.5);
+  }
+  [data-theme="light"] {
+    --bg: #f4f3ff;
+    --surface: #ffff;
+    --surface2: #ede9fe;
+    --border: rgba(0,0,0,0.08);
+    --text: #1a1830;
+    --text-muted: rgba(26,24,48,0.5);
+    --accent: #7c3aed;
+    --accent2: #4f46e5;
+    --accent3: #059669;
+    --danger: #dc2626;
+    --shadow: 0 4px 32px rgba(124,58,237,0.12);
+  }
+  [data-theme="ocean"] {
+    --bg: #020d18;
+    --surface: #071520;
+    --surface2: #0c2035;
+    --border: rgba(56,189,248,0.12);
+    --text: #e0f2fe;
+    --text-muted: rgba(224,242,254,0.5);
+    --accent: #38bdf8;
+    --accent2: #22d3ee;
+    --accent3: #4ade80;
+    --danger: #fb7185;
+    --shadow: 0 4px 32px rgba(0,0,0,0.6);
+  }
+  [data-theme="ember"] {
+    --bg: #100808;
+    --surface: #1c0f0f;
+    --surface2: #2a1515;
+    --border: rgba(251,113,133,0.12);
+    --text: #fef2f2;
+    --text-muted: rgba(254,242,242,0.5);
+    --accent: #fb7185;
+    --accent2: #f97316;
+    --accent3: #fbbf24;
+    --danger: #ef4444;
+    --shadow: 0 4px 32px rgba(0,0,0,0.6);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    transition: background 0.4s, color 0.4s;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.4rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.02em;
+  }
+
+  .header-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .theme-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .theme-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(192,132,252,0.1); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 1.5rem;
+    padding: 1.5rem 2rem;
+    max-width: 1300px;
+    margin: 0 auto;
+    min-height: calc(100vh - 70px);
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    header { padding: 1rem; }
+    .layout { padding: 1rem; }
+  }
+
+  /* Wheel Section */
+  .wheel-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .wheel-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .wheel-pointer {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 28px solid var(--accent);
+    z-index: 10;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+  }
+
+  canvas#wheel {
+    border-radius: 50%;
+    display: block;
+    box-shadow: 0 0 60px rgba(192,132,252,0.2), 0 8px 40px rgba(0,0,0,0.4);
+  }
+
+  .center-btn {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 3px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 5;
+    text-transform: uppercase;
+  }
+  .center-btn:hover {
+    background: var(--accent);
+    color: var(--bg);
+    transform: scale(1.08);
+  }
+  .center-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .result-banner {
+    min-height: 72px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.5rem;
+    transition: all 0.4s;
+  }
+  .result-banner.has-result {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, rgba(192,132,252,0.1), rgba(129,140,248,0.08));
+  }
+  .result-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    text-align: center;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .result-placeholder {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  /* History strip */
+  .history-strip {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+  .history-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    transition: all 0.2s;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+  }
+
+  /* List selector */
+  .list-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .list-tab {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .list-tab:hover { border-color: var(--accent); color: var(--accent); }
+  .list-tab.active { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 500; }
+  .list-tab .del-list {
+    display: none;
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--danger);
+    color: white;
+    font-size: 10px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .list-tab:hover .del-list { display: flex; }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  input[type="text"], textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    padding: 8px 12px;
+    outline: none;
+    transition: border 0.2s;
+    width: 100%;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  input[type="text"]::placeholder, textarea::placeholder {
+    color: var(--text-muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-weight: 500;
+  }
+  .btn.primary:hover { opacity: 0.88; }
+  .btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  .names-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .names-list::-webkit-scrollbar { width: 4px; }
+  .names-list::-webkit-scrollbar-track { background: var(--surface2); border-radius: 4px; }
+  .names-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .name-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.88rem;
+    transition: all 0.15s;
+    animation: slideIn 0.2s ease;
+  }
+  .name-item:hover { border-color: var(--border); }
+  .name-item.removed { opacity: 0.4; text-decoration: line-through; }
+  .name-item .color-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .name-item .name-text { flex: 1; }
+  .name-item .remove-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 2px;
+    transition: color 0.15s;
+  }
+  .name-item .remove-btn:hover { color: var(--danger); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .setting-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .setting-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+  }
+  .toggle-label {
+    font-size: 0.85rem;
+    color: var(--text);
+  }
+  .toggle {
+    position: relative;
+    width: 40px;
+    height: 22px;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .toggle-slider::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+  .toggle input:checked + .toggle-slider::after { transform: translateX(18px); background: white; }
+
+  /* Import area */
+  .import-area {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .import-area:hover, .import-area.drag-over {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(192,132,252,0.05);
+  }
+  #file-input { display: none; }
+
+  /* New list modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) * 1.5);
+    padding: 1.5rem;
+    width: 380px;
+    max-width: 90vw;
+    box-shadow: var(--shadow);
+    animation: modalIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes modalIn {
+    from { transform: scale(0.85) translateY(20px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 1rem;
+  }
+
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    padding: 7px 10px;
+    outline: none;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .count-badge {
+    font-size: 0.7rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 7px;
+    color: var(--text-muted);
+  }
+
+  /* Drawn names panel */
+  .drawn-panel {
+    margin-top: 10px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .drawn-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .drawn-title {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .drawn-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 180px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .drawn-list::-webkit-scrollbar { width: 4px; }
+  .drawn-list::-webkit-scrollbar-track { background: var(--surface2); border-radius: 4px; }
+  .drawn-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .drawn-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.85rem;
+    opacity: 0.7;
+  }
+  .drawn-item .drawn-name { flex: 1; text-decoration: line-through; color: var(--text-muted); }
+  .drawn-item .restore-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-family: 'DM Sans', sans-serif;
+    padding: 2px 7px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .drawn-item .restore-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+  .reset-all-btn { font-size: 0.75rem; }
+  .progress-bar {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 999px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+  .all-drawn-banner {
+    text-align: center;
+    padding: 10px;
+    font-size: 0.82rem;
+    color: var(--accent3);
+    background: rgba(52,211,153,0.08);
+    border: 1px solid rgba(52,211,153,0.2);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .confetti-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 500;
+  }
+
+  /* ── App Tab Navigation ──── */
+  .app-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px;
+  }
+  .app-tab {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 5px 16px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .app-tab:hover { color: var(--text); }
+  .app-tab.active {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .app-page { display: none; }
+  .app-page.active { display: block; }
+
+  /* ── Would You Rather ──── */
+  .wyr-layout {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem;
+  }
+  .wyr-arena {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 1rem;
+    align-items: stretch;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 700px) {
+    .wyr-arena { grid-template-columns: 1fr; }
+    .wyr-vs { transform: rotate(90deg); margin: 0 auto; }
+    .wyr-layout { padding: 1rem; }
+  }
+  .wyr-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: calc(var(--radius) * 1.2);
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    min-height: 320px;
+  }
+  .wyr-card.side-a { border-color: rgba(129,140,248,0.3); }
+  .wyr-card.side-b { border-color: rgba(251,146,60,0.3); }
+  .wyr-card.winner-glow-a {
+    border-color: var(--accent2);
+    box-shadow: 0 0 32px rgba(129,140,248,0.25);
+  }
+  .wyr-card.winner-glow-b {
+    border-color: #fb923c;
+    box-shadow: 0 0 32px rgba(251,146,60,0.25);
+  }
+  .wyr-card-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .label-a { color: var(--accent2); }
+  .label-b { color: #fb923c; }
+  .wyr-option-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 2rem;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: 140px;
+    color: var(--text);
+    transition: opacity 0.3s;
+  }
+  .wyr-option-text.placeholder-text {
+    color: var(--text-muted);
+    font-size: 1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+  }
+  .wyr-card-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .wyr-vs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    flex-shrink: 0;
+  }
+  .vs-badge {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--text-muted);
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wyr-controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .wyr-reveal-btn {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 12px 32px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .wyr-reveal-btn:hover { opacity: 0.88; transform: scale(1.03); }
+  .wyr-reveal-btn:active { transform: scale(0.97); }
+  .wyr-reveal-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Options management grid */
+  .wyr-options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  @media (max-width: 700px) { .wyr-options-grid { grid-template-columns: 1fr; } }
+
+  .wyr-options-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem;
+  }
+  .wyr-panel-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot-a { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); flex-shrink: 0; }
+  .dot-b { width: 8px; height: 8px; border-radius: 50%; background: #fb923c; flex-shrink: 0; }
+
+  .wyr-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding-right: 2px;
+    margin-bottom: 8px;
+  }
+  .wyr-items-list::-webkit-scrollbar { width: 3px; }
+  .wyr-items-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .wyr-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.82rem;
+    animation: slideIn 0.2s ease;
+  }
+  .wyr-item span { flex: 1; }
+  .wyr-item button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 0 2px;
+    transition: color 0.15s;
+  }
+  .wyr-item button:hover { color: var(--danger); }
+
+  .wyr-import-area {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+  .wyr-import-area:hover { border-color: var(--accent); color: var(--accent); background: rgba(192,132,252,0.05); }
+
+  .wyr-history {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem;
+    margin-top: 1rem;
+  }
+  .wyr-history-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-muted);
+  }
+  .wyr-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .wyr-history-item {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    align-items: center;
+    font-size: 0.82rem;
+    padding: 6px 8px;
+    background: var(--surface2);
+    border-radius: 8px;
+    animation: slideIn 0.2s ease;
+  }
+  .wyr-h-a { color: var(--accent2); font-weight: 500; }
+  .wyr-h-b { color: #fb923c; font-weight: 500; text-align: right; }
+  .wyr-h-vs { color: var(--text-muted); font-size: 0.72rem; text-align: center; }
+
+  .flip-anim {
+    animation: flipIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes flipIn {
+    from { transform: rotateY(90deg) scale(0.8); opacity: 0; }
+    to { transform: rotateY(0deg) scale(1); opacity: 1; }
+  }
+
+  #wyr-file-a, #wyr-file-b { display: none; }
+
+  /* ── Fullscreen ──── */
+  .fs-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .fs-btn:hover { border-color: var(--accent); color: var(--accent); }
+  :fullscreen header, :-webkit-full-screen header, :-moz-full-screen header {
+    position: sticky; top: 0;
+  }
+  :fullscreen .layout, :-webkit-full-screen .layout, :-moz-full-screen .layout {
+    min-height: calc(100vh - 66px);
+  }
+
+  /* ── Wheel sidebar toggle ──── */
+  .sidebar-toggle-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0 0.8rem;
+  }
+  .sidebar-toggle-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 500;
+  }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(192,132,252,0.08); }
+
+  .sidebar-collapsible {
+    overflow: hidden;
+    transition: max-height 0.35s ease, opacity 0.3s ease;
+    max-height: 2000px;
+    opacity: 1;
+  }
+  .sidebar-collapsible.collapsed {
+    max-height: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ── Compact list selector strip (shown when sidebar hidden) ── */
+  .wheel-list-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 0.5rem 0 0.25rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .wheel-list-bar.visible { display: flex; }
+  .wheel-list-bar .list-tab { font-size: 0.82rem; }
+
+  /* ── WYR larger cards ──── */
+  .wyr-arena-wrap {
+    position: relative;
+  }
+  .wyr-options-toggle {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+  }
+
+  /* ── WYR options collapsible ──── */
+  .wyr-options-collapsible {
+    overflow: hidden;
+    transition: max-height 0.35s ease, opacity 0.3s ease;
+    max-height: 3000px;
+    opacity: 1;
+  }
+  .wyr-options-collapsible.collapsed {
+    max-height: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ── Joke of the Day ──── */
+  .joke-layout {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem;
+  }
+  @media (max-width: 700px) { .joke-layout { padding: 1rem; } }
+
+  .joke-stage {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: calc(var(--radius) * 1.4);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    position: relative;
+  }
+  .joke-stage.has-joke {
+    border-color: var(--accent);
+    box-shadow: 0 0 40px rgba(192,132,252,0.12);
+  }
+  .joke-emoji {
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+  .joke-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.6rem;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    max-width: 680px;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .joke-text.placeholder-text {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    font-size: 1rem;
+    color: var(--text-muted);
+    animation: none;
+  }
+  .joke-punchline {
+    font-size: 1.1rem;
+    color: var(--accent);
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    max-width: 680px;
+  }
+  .joke-reveal-btn {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 12px 36px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+    margin-top: 0.5rem;
+  }
+  .joke-reveal-btn:hover { opacity: 0.88; transform: scale(1.03); }
+  .joke-reveal-btn:active { transform: scale(0.97); }
+  .joke-reveal-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .joke-controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .joke-progress-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .joke-progress-wrap .progress-bar { flex: 1; margin: 0; }
+  .joke-progress-label { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+
+  .joke-options-toggle {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+  }
+  .joke-options-collapsible {
+    overflow: hidden;
+    transition: max-height 0.35s ease, opacity 0.3s ease;
+    max-height: 3000px;
+    opacity: 1;
+  }
+  .joke-options-collapsible.collapsed {
+    max-height: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .joke-options-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem;
+    margin-bottom: 1rem;
+  }
+  .joke-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 2px;
+    margin-bottom: 8px;
+  }
+  .joke-items-list::-webkit-scrollbar { width: 3px; }
+  .joke-items-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .joke-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    animation: slideIn 0.2s ease;
+  }
+  .joke-item .joke-item-text { flex: 1; line-height: 1.4; }
+  .joke-item .joke-item-seen {
+    font-size: 0.7rem;
+    color: var(--accent3);
+    white-space: nowrap;
+    padding-top: 2px;
+  }
+  .joke-item .joke-item-seen.unseen { color: var(--text-muted); }
+  .joke-item button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 0 2px;
+    transition: color 0.15s;
+    flex-shrink: 0;
+  }
+  .joke-item button:hover { color: var(--danger); }
+
+  .joke-history-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem;
+    margin-top: 1rem;
+  }
+  .joke-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .joke-history-list::-webkit-scrollbar { width: 3px; }
+  .joke-history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .joke-history-item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    animation: slideIn 0.2s ease;
+    line-height: 1.5;
+  }
+  .joke-history-item .jh-setup { color: var(--text); font-weight: 500; }
+  .joke-history-item .jh-punchline { color: var(--accent); margin-top: 2px; }
+  .joke-history-item .jh-single { color: var(--text); }
+  #joke-file-input { display: none; }
+  .joke-all-seen-banner {
+    text-align: center;
+    padding: 10px;
+    font-size: 0.82rem;
+    color: var(--accent3);
+    background: rgba(52,211,153,0.08);
+    border: 1px solid rgba(52,211,153,0.2);
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body data-theme="dark">
+
+<canvas class="confetti-canvas" id="confetti-canvas"></canvas>
+
+<header>
+  <div class="logo">⟳ SpinPick</div>
+  <div class="app-tabs">
+    <button class="app-tab active" data-app="wheel">Spin the Wheel</button>
+    <button class="app-tab" data-app="wyr">Would You Rather</button>
+    <button class="app-tab" data-app="joke">Joke of the Day</button>
+  </div>
+  <div class="header-controls">
+    <button class="fs-btn" id="fs-btn" title="Toggle fullscreen">⛶ Fullscreen</button>
+    <button class="theme-btn active" data-theme-val="dark">Dark</button>
+    <button class="theme-btn" data-theme-val="light">Light</button>
+    <button class="theme-btn" data-theme-val="ocean">Ocean</button>
+    <button class="theme-btn" data-theme-val="ember">Ember</button>
+  </div>
+</header>
+
+<div class="app-page active" id="app-wheel">
+<div class="layout">
+  <!-- Wheel area -->
+  <div class="wheel-section">
+    <!-- Compact list selector (visible when sidebar is hidden) -->
+    <div class="wheel-list-bar" id="wheel-list-bar"></div>
+    <div class="wheel-container">
+      <div class="wheel-pointer"></div>
+      <canvas id="wheel" width="480" height="480"></canvas>
+      <button class="center-btn" id="spin-btn">SPIN</button>
+    </div>
+    <div class="result-banner" id="result-banner">
+      <span class="result-placeholder">Spin the wheel to pick a name</span>
+    </div>
+    <div class="history-strip" id="history-strip"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-toggle-bar">
+      <span class="sidebar-toggle-label">Options</span>
+      <button class="icon-btn active" id="sidebar-toggle-btn">▲ Hide panels</button>
+    </div>
+    <div class="sidebar-collapsible" id="sidebar-collapsible">
+    <!-- List manager -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Name Lists</span>
+        <button class="btn" id="new-list-btn">+ New List</button>
+      </div>
+      <div class="list-tabs" id="list-tabs"></div>
+      <div class="input-row">
+        <input type="text" id="name-input" placeholder="Add a name..." />
+        <button class="btn primary" id="add-name-btn">Add</button>
+      </div>
+      <div class="names-list" id="names-list"></div>
+      <div class="drawn-panel" id="drawn-panel" style="display:none">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div id="all-drawn-banner" style="display:none" class="all-drawn-banner">🎉 All names drawn! Resetting for next round…</div>
+        <div class="drawn-header">
+          <span class="drawn-title">Already drawn <span id="drawn-count-label"></span></span>
+          <button class="btn reset-all-btn" id="reset-drawn-btn">Reset all</button>
+        </div>
+        <div class="drawn-list" id="drawn-list"></div>
+      </div>
+    </div>
+
+    <!-- Import -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Import</span>
+        <span style="font-size:0.75rem;color:var(--text-muted)">.txt, .csv</span>
+      </div>
+      <div class="import-area" id="import-area">
+        Drop a file here or click to browse<br>
+        <span style="font-size:0.75rem;margin-top:4px;display:block">One name per line, or comma-separated</span>
+      </div>
+      <input type="file" id="file-input" accept=".txt,.csv,.json" />
+      <div style="margin-top:10px">
+        <textarea id="paste-input" rows="3" placeholder="Or paste names here (one per line or comma-separated)..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <select id="import-target-list" style="flex:1"></select>
+          <button class="btn primary" id="paste-import-btn">Import</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:0.75rem">Wheel Settings</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Sound effects</span>
+        <label class="toggle">
+          <input type="checkbox" id="sound-toggle" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Confetti on pick</span>
+        <label class="toggle">
+          <input type="checkbox" id="confetti-toggle" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Remove after pick</span>
+        <label class="toggle">
+          <input type="checkbox" id="remove-toggle">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div style="margin-top:10px">
+        <div class="setting-label" style="margin-bottom:4px">Spin duration</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" id="duration-slider" min="2" max="10" value="5" step="0.5" style="flex:1">
+          <span id="duration-val" style="font-size:0.85rem;min-width:32px;color:var(--accent)">5s</span>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div class="setting-label" style="margin-bottom:4px">Color scheme</div>
+        <select id="color-scheme">
+          <option value="vivid">Vivid</option>
+          <option value="pastel">Pastel</option>
+          <option value="mono">Monochrome</option>
+          <option value="warm">Warm</option>
+          <option value="cool">Cool</option>
+        </select>
+      </div>
+    </div><!-- /.card settings -->
+  </div><!-- /.sidebar-collapsible -->
+  </div><!-- /.sidebar -->
+</div><!-- /.layout -->
+</div><!-- /#app-wheel -->
+
+<!-- ════ -->
+<!--  WOULD YOU RATHER APP                    -->
+<!-- ════ -->
+<div class="app-page" id="app-wyr">
+<div class="wyr-layout">
+
+  <!-- Arena -->
+  <div class="wyr-arena">
+    <!-- Side A -->
+    <div class="wyr-card side-a" id="wyr-card-a">
+      <div class="wyr-card-label label-a">Selection A</div>
+      <div class="wyr-option-text placeholder-text" id="wyr-text-a">Click "Pick for me" to randomly select an option</div>
+      <div class="wyr-card-actions">
+        <button class="btn" id="wyr-pick-a">Pick for me</button>
+        <button class="btn" id="wyr-clear-a" style="display:none">Clear</button>
+      </div>
+    </div>
+
+    <!-- VS -->
+    <div class="wyr-vs"><div class="vs-badge">VS</div></div>
+
+    <!-- Side B -->
+    <div class="wyr-card side-b" id="wyr-card-b">
+      <div class="wyr-card-label label-b">Selection B</div>
+      <div class="wyr-option-text placeholder-text" id="wyr-text-b">Click "Pick for me" to randomly select an option</div>
+      <div class="wyr-card-actions">
+        <button class="btn" id="wyr-pick-b">Pick for me</button>
+        <button class="btn" id="wyr-clear-b" style="display:none">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main controls -->
+  <div class="wyr-controls">
+    <button class="wyr-reveal-btn" id="wyr-pick-both">Pick Both Randomly</button>
+    <button class="btn" id="wyr-save-round" style="display:none">Save to history</button>
+    <button class="btn" id="wyr-reset-round">Reset</button>
+  </div>
+
+  <!-- Options toggle -->
+  <div class="wyr-options-toggle">
+    <button class="icon-btn active" id="wyr-options-toggle-btn">▲ Hide options</button>
+  </div>
+
+  <!-- Options management -->
+  <div class="wyr-options-collapsible" id="wyr-options-collapsible">
+  <div class="wyr-options-grid">
+
+    <!-- Pool A -->
+    <div class="wyr-options-panel">
+      <div class="wyr-panel-title"><span class="dot-a"></span>Selection A options <span class="count-badge" id="wyr-count-a">0</span></div>
+      <div class="input-row">
+        <input type="text" id="wyr-input-a" placeholder="Add an option..." />
+        <button class="btn primary" id="wyr-add-a">Add</button>
+      </div>
+      <div class="wyr-items-list" id="wyr-list-a">
+        <div class="empty-state">No options yet. Add some below or import.</div>
+      </div>
+      <div class="wyr-import-area" id="wyr-import-area-a">Drop file or click to import</div>
+      <input type="file" id="wyr-file-a" accept=".txt,.csv" />
+      <div style="margin-top:8px">
+        <textarea id="wyr-paste-a" rows="2" placeholder="Paste options (one per line or comma-separated)..."></textarea>
+        <button class="btn primary" id="wyr-paste-btn-a" style="margin-top:5px;width:100%">Import pasted text</button>
+      </div>
+    </div>
+
+    <!-- Pool B -->
+    <div class="wyr-options-panel">
+      <div class="wyr-panel-title"><span class="dot-b"></span>Selection B options <span class="count-badge" id="wyr-count-b">0</span></div>
+      <div class="input-row">
+        <input type="text" id="wyr-input-b" placeholder="Add an option..." />
+        <button class="btn primary" id="wyr-add-b">Add</button>
+      </div>
+      <div class="wyr-items-list" id="wyr-list-b">
+        <div class="empty-state">No options yet. Add some below or import.</div>
+      </div>
+      <div class="wyr-import-area" id="wyr-import-area-b">Drop file or click to import</div>
+      <input type="file" id="wyr-file-b" accept=".txt,.csv" />
+      <div style="margin-top:8px">
+        <textarea id="wyr-paste-b" rows="2" placeholder="Paste options (one per line or comma-separated)..."></textarea>
+        <button class="btn primary" id="wyr-paste-btn-b" style="margin-top:5px;width:100%">Import pasted text</button>
+      </div>
+    </div>
+
+  </div><!-- /.wyr-options-grid -->
+  </div><!-- /.wyr-options-collapsible -->
+
+  <!-- History -->
+  <div class="wyr-history" id="wyr-history-panel" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+      <div class="wyr-history-title" style="margin-bottom:0">Round History</div>
+      <button class="btn" id="wyr-clear-history" style="font-size:0.75rem">Clear</button>
+    </div>
+    <div class="wyr-history-list" id="wyr-history-list"></div>
+  </div>
+
+</div><!-- /.wyr-layout -->
+</div><!-- /#app-wyr -->
+<!-- ════ -->
+<!--  JOKE OF THE DAY APP                     -->
+<!-- ════ -->
+<div class="app-page" id="app-joke">
+<div class="joke-layout">
+
+  <!-- Stage -->
+  <div class="joke-stage" id="joke-stage">
+    <div class="joke-emoji" id="joke-emoji">😄</div>
+    <div class="joke-text placeholder-text" id="joke-setup-text">Click "Tell me a joke!" to get today's joke</div>
+    <div id="joke-punchline-wrap" style="display:none">
+      <div class="joke-punchline" id="joke-punchline-text"></div>
+    </div>
+    <button class="joke-reveal-btn" id="joke-btn">Tell me a joke!</button>
+  </div>
+
+  <!-- Controls -->
+  <div class="joke-controls">
+    <button class="btn" id="joke-save-btn" style="display:none">💾 Save to history</button>
+    <button class="btn" id="joke-reset-seen-btn">↺ Reset seen jokes</button>
+  </div>
+
+  <!-- Progress -->
+  <div class="joke-progress-wrap" id="joke-progress-wrap" style="display:none">
+    <span class="joke-progress-label" id="joke-progress-label">0 / 0 seen</span>
+    <div class="progress-bar"><div class="progress-fill" id="joke-progress-fill"></div></div>
+  </div>
+
+  <!-- All seen banner -->
+  <div class="joke-all-seen-banner" id="joke-all-seen-banner" style="display:none">
+    🎉 You've seen all the jokes! Resetting for another round…
+  </div>
+
+  <!-- Options toggle -->
+  <div class="joke-options-toggle">
+    <button class="icon-btn active" id="joke-options-toggle-btn">▲ Hide options</button>
+  </div>
+
+  <!-- Options panel -->
+  <div class="joke-options-collapsible" id="joke-options-collapsible">
+    <div class="joke-options-panel">
+      <div class="card-header" style="margin-bottom:0.75rem">
+        <span class="card-title">Joke List <span class="count-badge" id="joke-count-badge">0</span></span>
+        <span style="font-size:0.75rem;color:var(--text-muted)">Format: setup | punchline  or  single line</span>
+      </div>
+      <div class="input-row">
+        <input type="text" id="joke-input" placeholder='Add a joke (e.g. "Why did the chicken cross the road? | To get to the other side!")' />
+        <button class="btn primary" id="joke-add-btn">Add</button>
+      </div>
+      <div class="joke-items-list" id="joke-items-list">
+        <div class="empty-state">No jokes yet. Add some or import a file.</div>
+      </div>
+      <!-- Import -->
+      <div class="import-area" id="joke-import-area" style="margin-top:8px">
+        Drop a .txt or .csv file here or click to browse<br>
+        <span style="font-size:0.75rem;margin-top:4px;display:block">One joke per line. Use | to separate setup from punchline.</span>
+      </div>
+      <input type="file" id="joke-file-input" accept=".txt,.csv" />
+      <div style="margin-top:10px">
+        <textarea id="joke-paste-input" rows="3" placeholder="Or paste jokes here (one per line, use | for setup|punchline)..."></textarea>
+        <button class="btn primary" id="joke-paste-btn" style="margin-top:6px;width:100%">Import pasted text</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="joke-history-panel" id="joke-history-panel" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+      <span class="card-title" style="font-size:0.88rem;color:var(--text-muted)">Joke History</span>
+      <button class="btn" id="joke-clear-history-btn" style="font-size:0.75rem">Clear</button>
+    </div>
+    <div class="joke-history-list" id="joke-history-list"></div>
+  </div>
+
+</div><!-- /.joke-layout -->
+</div><!-- /#app-joke -->
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-title">Create New List</div>
+    <input type="text" id="new-list-name" placeholder="List name (e.g. Class A, Team 1...)" />
+    <div class="modal-actions">
+      <button class="btn" id="modal-cancel">Cancel</button>
+      <button class="btn primary" id="modal-create">Create</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ────
+const state = {
+  lists: {
+    'Default': ['Alice', 'Bob', 'Charlie', 'Dana', 'Eve', 'Frank', 'Grace']
+  },
+  drawn: {
+    'Default': []
+  },
+  activeList: 'Default',
+  spinning: false,
+  history: [],
+  rotation: 0,
+  animFrame: null
+};
+
+// ─── Color Schemes ────
+const COLOR_SCHEMES = {
+  vivid:  ['#c084fc','#818cf8','#34d399','#fb923c','#f472b6','#60a5fa','#a3e635','#fbbf24','#f87171','#2dd4bf'],
+  pastel: ['#ddd6fe','#c7d2fe','#a7f3d0','#fed7aa','#fbcfe8','#bae6fd','#d9f99d','#fde68a','#fecaca','#99f6e4'],
+  mono:   ['#f8fafc','#e2e8f0','#cbd5e1','#94a3b8','#64748b','#475569','#334155','#1e293b','#0f172a','#020617'],
+  warm:   ['#fef3c7','#fde68a','#fcd34d','#fbbf24','#f59e0b','#fb923c','#f97316','#ef4444','#dc2626','#b91c1c'],
+  cool:   ['#ecfeff','#cffafe','#a5f3fc','#67e8f9','#22d3ee','#06b6d4','#0891b2','#0e7490','#155e75','#164e63'],
+};
+
+// ─── Audio Context ────
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playTick() {
+  if (!document.getElementById('sound-toggle').checked) return;
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = 1200 + Math.random() * 400;
+    osc.type = 'triangle';
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.08);
+  } catch(e) {}
+}
+
+function playWin() {
+  if (!document.getElementById('sound-toggle').checked) return;
+  try {
+    const ctx = getAudio();
+    const notes = [523, 659, 784, 1047];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      const t = ctx.currentTime + i * 0.12;
+      gain.gain.setValueAtTime(0.25, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  } catch(e) {}
+}
+
+// ─── Confetti ────
+const confettiCanvas = document.getElementById('confetti-canvas');
+const confettiCtx = confettiCanvas.getContext('2d');
+let confettiPieces = [];
+
+function launchConfetti() {
+  if (!document.getElementById('confetti-toggle').checked) return;
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+  confettiPieces = [];
+  const colors = ['#c084fc','#818cf8','#34d399','#fb923c','#f472b6','#60a5fa','#fbbf24','#f87171','#a3e635','#2dd4bf','#ffff','#e879f9'];
+  for (let i = 0; i < 400; i++) {
+    const shape = ['rect','circle','strip'][Math.floor(Math.random()*3)];
+    confettiPieces.push({
+      x: Math.random() * window.innerWidth,
+      y: -10 - Math.random() * 200,
+      w: shape === 'strip' ? 3 + Math.random()*3 : 6 + Math.random() * 10,
+      h: shape === 'strip' ? 16 + Math.random()*14 : 8 + Math.random() * 12,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 6,
+      vy: 1.5 + Math.random() * 5,
+      rot: Math.random() * 360,
+      rotV: (Math.random() - 0.5) * 10,
+      shape,
+      life: 1
+    });
+  }
+  animateConfetti();
+}
+
+function animateConfetti() {
+  confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  confettiPieces = confettiPieces.filter(p => p.y < confettiCanvas.height + 20);
+  if (!confettiPieces.length) return;
+  confettiPieces.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.rot += p.rotV;
+    p.vy += 0.06;
+    const alpha = p.y < confettiCanvas.height - 100 ? 1 : Math.max(0, (confettiCanvas.height - p.y) / 100);
+    confettiCtx.save();
+    confettiCtx.translate(p.x, p.y);
+    confettiCtx.rotate(p.rot * Math.PI / 180);
+    confettiCtx.fillStyle = p.color;
+    confettiCtx.globalAlpha = alpha;
+    if (p.shape === 'circle') {
+      confettiCtx.beginPath();
+      confettiCtx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+      confettiCtx.fill();
+    } else {
+      confettiCtx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+    }
+    confettiCtx.restore();
+  });
+  requestAnimationFrame(animateConfetti);
+}
+
+// ─── Wheel Drawing ────
+const wheelCanvas = document.getElementById('wheel');
+const ctx = wheelCanvas.getContext('2d');
+
+function getColors() {
+  const scheme = document.getElementById('color-scheme').value;
+  return COLOR_SCHEMES[scheme] || COLOR_SCHEMES.vivid;
+}
+
+function drawWheel(rotation) {
+  const names = getActiveNames();
+  const size = wheelCanvas.width;
+  const cx = size / 2, cy = size / 2;
+  const r = cx - 4;
+  ctx.clearRect(0, 0, size, size);
+
+  if (!names.length) {
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.font = '500 16px "DM Sans"';
+    ctx.textAlign = 'center';
+    ctx.fillText('Add names to spin!', cx, cy);
+    return;
+  }
+
+  const colors = getColors();
+  const slice = (Math.PI * 2) / names.length;
+
+  names.forEach((name, i) => {
+    const start = rotation + i * slice;
+    const end = start + slice;
+
+    // Slice fill
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, end);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+
+    // Slice border
+    ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Label
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + slice / 2);
+    const textR = r * 0.62;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.font = `500 ${Math.min(16, Math.max(10, 220 / names.length))}px "DM Sans"`;
+    const label = name.length > 14 ? name.slice(0, 13) + '…' : name;
+    ctx.fillText(label, textR, 5);
+    ctx.restore();
+  });
+
+  // Outer ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Center circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, 36, 0, Math.PI * 2);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--surface') || '#16161f';
+
+  const theme = document.body.dataset.theme;
+  const surfaceColors = { dark:'#16161f', light:'#ffff', ocean:'#071520', ember:'#1c0f0f' };
+  ctx.fillStyle = surfaceColors[theme] || '#16161f';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+// ─── Spin Logic ────
+function easeOut(t) {
+  return 1 - Math.pow(1 - t, 4);
+}
+
+let lastTickAngle = -1;
+
+function spin() {
+  const names = getActiveNames();
+  if (!names.length || state.spinning) return;
+  state.spinning = true;
+  document.getElementById('spin-btn').disabled = true;
+
+  const duration = parseFloat(document.getElementById('duration-slider').value) * 1000;
+  const totalRotation = (6 + Math.random() * 8) * Math.PI * 2;
+  const startAngle = state.rotation;
+  const startTime = performance.now();
+  const sliceAngle = (Math.PI * 2) / names.length;
+  lastTickAngle = -1;
+
+  function frame(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const eased = easeOut(t);
+    state.rotation = startAngle + totalRotation * eased;
+
+    // Tick sound on crossing slice boundaries
+    const currentSlice = Math.floor(((state.rotation % (Math.PI * 2)) / sliceAngle));
+    if (currentSlice !== lastTickAngle) {
+      playTick();
+      lastTickAngle = currentSlice;
+    }
+
+    drawWheel(state.rotation);
+
+    if (t < 1) {
+      state.animFrame = requestAnimationFrame(frame);
+    } else {
+      state.spinning = false;
+      document.getElementById('spin-btn').disabled = false;
+      // Determine winner
+      const normalised = ((Math.PI * 1.5) - state.rotation % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      const winnerIdx = Math.floor(normalised / sliceAngle) % names.length;
+      const winner = names[winnerIdx];
+      showResult(winner);
+      playWin();
+      launchConfetti();
+      window.saveAll && window.saveAll();
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function showResult(name) {
+  const banner = document.getElementById('result-banner');
+  banner.classList.add('has-result');
+  banner.innerHTML = `<div class="result-name">${name}</div>`;
+
+  // Mark as drawn
+  if (!state.drawn[state.activeList]) state.drawn[state.activeList] = [];
+  if (!state.drawn[state.activeList].includes(name)) {
+    state.drawn[state.activeList].push(name);
+  }
+
+  state.history.unshift(name);
+  if (state.history.length > 10) state.history.pop();
+  renderHistory();
+  renderNames();
+  renderDrawn();
+  drawWheel(state.rotation);
+
+  // Check if all names have been drawn
+  const all = getAllNames();
+  const drawn = getDrawnNames();
+  if (all.length > 0 && drawn.length >= all.length) {
+    const allBanner = document.getElementById('all-drawn-banner');
+    allBanner.style.display = 'block';
+    setTimeout(() => {
+      state.drawn[state.activeList] = [];
+      allBanner.style.display = 'none';
+      renderNames();
+      renderDrawn();
+      drawWheel(state.rotation);
+      window.saveAll && window.saveAll();
+    }, 3000);
+  }
+}
+
+function renderHistory() {
+  const strip = document.getElementById('history-strip');
+  strip.innerHTML = state.history.map((n, i) =>
+    `<div class="history-tag" style="opacity:${1 - i * 0.08}">${n}</div>`
+  ).join('');
+}
+
+// ─── List Management ────
+function getActiveNames() {
+  const all = state.lists[state.activeList] || [];
+  const drawn = state.drawn[state.activeList] || [];
+  return all.filter(n => !drawn.includes(n));
+}
+
+function getAllNames() {
+  return state.lists[state.activeList] || [];
+}
+
+function getDrawnNames() {
+  return state.drawn[state.activeList] || [];
+}
+
+function renderListTabs() {
+  const tabs = document.getElementById('list-tabs');
+  tabs.innerHTML = Object.keys(state.lists).map(name =>
+    `<div class="list-tab ${name === state.activeList ? 'active' : ''}" data-list="${name}">
+      ${name}
+      <span class="del-list" data-del="${name}">×</span>
+    </div>`
+  ).join('');
+
+  tabs.querySelectorAll('.list-tab').forEach(t => {
+    t.addEventListener('click', e => {
+      if (e.target.dataset.del) {
+        deleteList(e.target.dataset.del);
+        return;
+      }
+      state.activeList = t.dataset.list;
+      renderListTabs();
+      renderNames();
+      renderDrawn();
+      drawWheel(state.rotation);
+    });
+  });
+
+  // Update import target dropdown
+  const sel = document.getElementById('import-target-list');
+  sel.innerHTML = Object.keys(state.lists).map(n =>
+    `<option value="${n}" ${n === state.activeList ? 'selected' : ''}>${n}</option>`
+  ).join('');
+}
+
+function renderNames() {
+  const names = getAllNames();
+  const drawn = getDrawnNames();
+  const colors = getColors();
+  const el = document.getElementById('names-list');
+  const badge = document.querySelector('.count-badge');
+  const remaining = names.filter(n => !drawn.includes(n));
+  if (badge) badge.textContent = `${remaining.length}/${names.length}`;
+
+  if (!names.length) {
+    el.innerHTML = `<div class="empty-state">No names yet.<br>Add some above or import a list.</div>`;
+    renderDrawn();
+    return;
+  }
+  el.innerHTML = names.map((n, i) => {
+    const isDrawn = drawn.includes(n);
+    return `<div class="name-item ${isDrawn ? 'drawn-out' : ''}" style="${isDrawn ? 'opacity:0.4' : ''}">
+      <div class="color-dot" style="background:${isDrawn ? 'var(--border)' : colors[i % colors.length]}"></div>
+      <span class="name-text" style="${isDrawn ? 'text-decoration:line-through;color:var(--text-muted)' : ''}">${n}</span>
+      <button class="remove-btn" data-idx="${i}" title="Remove from list">×</button>
+    </div>`;
+  }).join('');
+
+  el.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const list = state.lists[state.activeList];
+      const nameToRemove = list[parseInt(btn.dataset.idx)];
+      list.splice(parseInt(btn.dataset.idx), 1);
+      // Also remove from drawn if present
+      if (state.drawn[state.activeList]) {
+        state.drawn[state.activeList] = state.drawn[state.activeList].filter(n => n !== nameToRemove);
+      }
+      renderNames();
+      renderDrawn();
+      drawWheel(state.rotation);
+    });
+  });
+
+  renderDrawn();
+}
+
+function renderDrawn() {
+  const drawn = getDrawnNames();
+  const all = getAllNames();
+  const panel = document.getElementById('drawn-panel');
+  const drawnList = document.getElementById('drawn-list');
+  const countLabel = document.getElementById('drawn-count-label');
+  const progressFill = document.getElementById('progress-fill');
+
+  if (!drawn.length) {
+    panel.style.display = 'none';
+    return;
+  }
+
+  panel.style.display = 'block';
+  const pct = all.length > 0 ? Math.round((drawn.length / all.length) * 100) : 0;
+  progressFill.style.width = pct + '%';
+  countLabel.textContent = `(${drawn.length} of ${all.length})`;
+
+  drawnList.innerHTML = drawn.slice().reverse().map(name =>
+    `<div class="drawn-item">
+      <span class="drawn-name">${name}</span>
+      <button class="restore-btn" data-name="${name}">↩ restore</button>
+    </div>`
+  ).join('');
+
+  drawnList.querySelectorAll('.restore-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const name = btn.dataset.name;
+      state.drawn[state.activeList] = state.drawn[state.activeList].filter(n => n !== name);
+      document.getElementById('all-drawn-banner').style.display = 'none';
+      renderNames();
+      renderDrawn();
+      drawWheel(state.rotation);
+    });
+  });
+}
+
+function removeName(name) {
+  const list = state.lists[state.activeList];
+  const idx = list.indexOf(name);
+  if (idx !== -1) list.splice(idx, 1);
+  if (state.drawn[state.activeList]) {
+    state.drawn[state.activeList] = state.drawn[state.activeList].filter(n => n !== name);
+  }
+  renderNames();
+  renderDrawn();
+}
+
+function addName(name) {
+  name = name.trim();
+  if (!name) return;
+  if (!state.lists[state.activeList]) state.lists[state.activeList] = [];
+  if (!state.drawn[state.activeList]) state.drawn[state.activeList] = [];
+  state.lists[state.activeList].push(name);
+  renderNames();
+  renderDrawn();
+  drawWheel(state.rotation);
+}
+
+function deleteList(name) {
+  if (Object.keys(state.lists).length <= 1) return;
+  delete state.lists[name];
+  delete state.drawn[name];
+  if (state.activeList === name) state.activeList = Object.keys(state.lists)[0];
+  renderListTabs();
+  renderNames();
+  renderDrawn();
+  drawWheel(state.rotation);
+}
+
+function importNames(raw, targetList) {
+  const names = raw.split(/[\n,]+/).map(n => n.trim()).filter(Boolean);
+  if (!names.length) return;
+  if (!state.lists[targetList]) state.lists[targetList] = [];
+  if (!state.drawn[targetList]) state.drawn[targetList] = [];
+  state.lists[targetList].push(...names);
+  state.activeList = targetList;
+  renderListTabs();
+  renderNames();
+  renderDrawn();
+  drawWheel(state.rotation);
+  return names.length;
+}
+
+// ─── Events ────
+document.getElementById('spin-btn').addEventListener('click', spin);
+
+document.getElementById('add-name-btn').addEventListener('click', () => {
+  const input = document.getElementById('name-input');
+  addName(input.value);
+  input.value = '';
+  input.focus();
+});
+
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    addName(e.target.value);
+    e.target.value = '';
+  }
+});
+
+document.getElementById('new-list-btn').addEventListener('click', () => {
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('new-list-name').focus();
+});
+
+document.getElementById('modal-cancel').addEventListener('click', () => {
+  document.getElementById('modal-overlay').classList.remove('open');
+});
+
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+
+document.getElementById('modal-create').addEventListener('click', () => {
+  const name = document.getElementById('new-list-name').value.trim();
+  if (!name) return;
+  state.lists[name] = [];
+  state.drawn[name] = [];
+  state.activeList = name;
+  document.getElementById('new-list-name').value = '';
+  document.getElementById('modal-overlay').classList.remove('open');
+  renderListTabs();
+  renderNames();
+  renderDrawn();
+  drawWheel(state.rotation);
+});
+
+document.getElementById('reset-drawn-btn').addEventListener('click', () => {
+  state.drawn[state.activeList] = [];
+  state.history = [];
+  document.getElementById('all-drawn-banner').style.display = 'none';
+  document.getElementById('result-banner').classList.remove('has-result');
+  document.getElementById('result-banner').innerHTML = '<span class="result-placeholder">Spin the wheel to pick a name</span>';
+  document.getElementById('history-strip').innerHTML = '';
+  renderNames();
+  renderDrawn();
+  renderHistory();
+  drawWheel(state.rotation);
+  window.saveAll && window.saveAll();
+});
+
+document.getElementById('new-list-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('modal-create').click();
+});
+
+document.getElementById('duration-slider').addEventListener('input', e => {
+  document.getElementById('duration-val').textContent = e.target.value + 's';
+});
+
+document.getElementById('color-scheme').addEventListener('change', () => {
+  renderNames();
+  renderDrawn();
+  drawWheel(state.rotation);
+});
+
+// Theme
+document.querySelectorAll('.theme-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.body.dataset.theme = btn.dataset.themeVal;
+    drawWheel(state.rotation);
+  });
+});
+
+// Import drag/drop
+const importArea = document.getElementById('import-area');
+const fileInput = document.getElementById('file-input');
+
+importArea.addEventListener('click', () => fileInput.click());
+importArea.addEventListener('dragover', e => { e.preventDefault(); importArea.classList.add('drag-over'); });
+importArea.addEventListener('dragleave', () => importArea.classList.remove('drag-over'));
+importArea.addEventListener('drop', e => {
+  e.preventDefault();
+  importArea.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+});
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) processFile(e.target.files[0]);
+});
+
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    let content = e.target.result;
+    // Try JSON array
+    try {
+      const arr = JSON.parse(content);
+      if (Array.isArray(arr)) content = arr.join('\n');
+    } catch(ex) {}
+    const target = document.getElementById('import-target-list').value || state.activeList;
+    const count = importNames(content, target);
+    importArea.innerHTML = `✓ Imported ${count} names into "${target}"`;
+    setTimeout(() => {
+      importArea.innerHTML = 'Drop a file here or click to browse<br><span style="font-size:0.75rem;margin-top:4px;display:block">One name per line, or comma-separated</span>';
+    }, 2500);
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('paste-import-btn').addEventListener('click', () => {
+  const text = document.getElementById('paste-input').value;
+  const target = document.getElementById('import-target-list').value || state.activeList;
+  const count = importNames(text, target);
+  document.getElementById('paste-input').value = '';
+  if (count) {
+    const btn = document.getElementById('paste-import-btn');
+    btn.textContent = `✓ ${count} added`;
+    setTimeout(() => btn.textContent = 'Import', 2000);
+  }
+});
+
+// ─── App Tab Switching ────
+document.querySelectorAll('.app-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.app-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.app-page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('app-' + tab.dataset.app).classList.add('active');
+  });
+});
+
+// ─── Would You Rather State ────
+const wyrState = {
+  poolA: [],
+  poolB: [],
+  currentA: null,
+  currentB: null,
+  history: []
+};
+
+// Seed some fun defaults
+wyrState.poolA = ['Go skydiving', 'Live without music', 'Have super strength', 'Always be cold', 'Speak every language', 'Never sleep again'];
+wyrState.poolB = ['Go deep sea diving', 'Live without TV', 'Have super speed', 'Always be hot', 'Play every instrument', 'Never eat again'];
+
+function wyrRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function wyrRenderList(pool, elId, countId) {
+  const el = document.getElementById(elId);
+  const count = document.getElementById(countId);
+  count.textContent = pool.length;
+  if (!pool.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:1rem">No options yet.</div>';
+    return;
+  }
+  el.innerHTML = pool.map((item, i) =>
+    `<div class="wyr-item">
+      <span>${item}</span>
+      <button data-idx="${i}" title="Remove">×</button>
+    </div>`
+  ).join('');
+  el.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const side = elId === 'wyr-list-a' ? 'A' : 'B';
+      if (side === 'A') wyrState.poolA.splice(parseInt(btn.dataset.idx), 1);
+      else wyrState.poolB.splice(parseInt(btn.dataset.idx), 1);
+      wyrRenderList(wyrState.poolA, 'wyr-list-a', 'wyr-count-a');
+      wyrRenderList(wyrState.poolB, 'wyr-list-b', 'wyr-count-b');
+    });
+  });
+}
+
+function wyrSetCard(side, text) {
+  const textEl = document.getElementById(`wyr-text-${side}`);
+  const clearBtn = document.getElementById(`wyr-clear-${side}`);
+  if (text) {
+    textEl.textContent = text;
+    textEl.classList.remove('placeholder-text');
+    textEl.classList.add('flip-anim');
+    clearBtn.style.display = 'inline-flex';
+    setTimeout(() => textEl.classList.remove('flip-anim'), 600);
+  } else {
+    textEl.textContent = `Click "Pick for me" to randomly select an option`;
+    textEl.classList.add('placeholder-text');
+    clearBtn.style.display = 'none';
+  }
+  document.getElementById(`wyr-card-${side}`).classList.remove('winner-glow-a', 'winner-glow-b');
+}
+
+function wyrPickSide(side) {
+  const pool = side === 'a' ? wyrState.poolA : wyrState.poolB;
+  if (!pool.length) {
+    alert(`Add some options to Selection ${side.toUpperCase()} first!`);
+    return;
+  }
+  const pick = wyrRandom(pool);
+  if (side === 'a') wyrState.currentA = pick;
+  else wyrState.currentB = pick;
+  wyrSetCard(side, pick);
+  wyrCheckSaveBtn();
+  playWin();
+}
+
+function wyrCheckSaveBtn() {
+  const saveBtn = document.getElementById('wyr-save-round');
+  saveBtn.style.display = (wyrState.currentA && wyrState.currentB) ? 'inline-flex' : 'none';
+}
+
+function wyrSaveRound() {
+  if (!wyrState.currentA || !wyrState.currentB) return;
+  wyrState.history.unshift({ a: wyrState.currentA, b: wyrState.currentB });
+  if (wyrState.history.length > 20) wyrState.history.pop();
+  wyrRenderHistory();
+  // Flash cards
+  document.getElementById('wyr-card-a').classList.add('winner-glow-a');
+  document.getElementById('wyr-card-b').classList.add('winner-glow-b');
+}
+
+function wyrRenderHistory() {
+  const panel = document.getElementById('wyr-history-panel');
+  const list = document.getElementById('wyr-history-list');
+  if (!wyrState.history.length) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  list.innerHTML = wyrState.history.map((r, i) =>
+    `<div class="wyr-history-item">
+      <span class="wyr-h-a">${r.a}</span>
+      <span class="wyr-h-vs">vs</span>
+      <span class="wyr-h-b">${r.b}</span>
+    </div>`
+  ).join('');
+}
+
+function wyrAddOption(side, text) {
+  text = text.trim();
+  if (!text) return;
+  if (side === 'a') wyrState.poolA.push(text);
+  else wyrState.poolB.push(text);
+  wyrRenderList(wyrState.poolA, 'wyr-list-a', 'wyr-count-a');
+  wyrRenderList(wyrState.poolB, 'wyr-list-b', 'wyr-count-b');
+}
+
+function wyrImportText(raw, side) {
+  const items = raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+  if (!items.length) return 0;
+  if (side === 'a') wyrState.poolA.push(...items);
+  else wyrState.poolB.push(...items);
+  wyrRenderList(wyrState.poolA, 'wyr-list-a', 'wyr-count-a');
+  wyrRenderList(wyrState.poolB, 'wyr-list-b', 'wyr-count-b');
+  return items.length;
+}
+
+// Events — inputs
+['a','b'].forEach(side => {
+  const input = document.getElementById(`wyr-input-${side}`);
+  document.getElementById(`wyr-add-${side}`).addEventListener('click', () => {
+    wyrAddOption(side, input.value); input.value = ''; input.focus();
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { wyrAddOption(side, input.value); input.value = ''; }
+  });
+
+  document.getElementById(`wyr-pick-${side}`).addEventListener('click', () => wyrPickSide(side));
+  document.getElementById(`wyr-clear-${side}`).addEventListener('click', () => {
+    if (side === 'a') wyrState.currentA = null;
+    else wyrState.currentB = null;
+    wyrSetCard(side, null);
+    wyrCheckSaveBtn();
+  });
+
+  // Paste import
+  document.getElementById(`wyr-paste-btn-${side}`).addEventListener('click', () => {
+    const ta = document.getElementById(`wyr-paste-${side}`);
+    const count = wyrImportText(ta.value, side);
+    ta.value = '';
+    if (count) {
+      const btn = document.getElementById(`wyr-paste-btn-${side}`);
+      btn.textContent = `✓ ${count} added`;
+      setTimeout(() => btn.textContent = 'Import pasted text', 2000);
+    }
+  });
+
+  // File import
+  const importArea = document.getElementById(`wyr-import-area-${side}`);
+  const fileInput = document.getElementById(`wyr-file-${side}`);
+  importArea.addEventListener('click', () => fileInput.click());
+  importArea.addEventListener('dragover', e => { e.preventDefault(); importArea.style.borderColor = 'var(--accent)'; });
+  importArea.addEventListener('dragleave', () => importArea.style.borderColor = '');
+  importArea.addEventListener('drop', e => {
+    e.preventDefault();
+    importArea.style.borderColor = '';
+    const file = e.dataTransfer.files[0];
+    if (file) wyrReadFile(file, side, importArea);
+  });
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) wyrReadFile(e.target.files[0], side, importArea);
+  });
+});
+
+function wyrReadFile(file, side, areaEl) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const count = wyrImportText(e.target.result, side);
+    const orig = areaEl.innerHTML;
+    areaEl.innerHTML = `✓ ${count} options imported`;
+    setTimeout(() => { areaEl.innerHTML = orig; }, 2500);
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('wyr-pick-both').addEventListener('click', () => {
+  wyrPickSide('a');
+  setTimeout(() => wyrPickSide('b'), 220);
+});
+
+document.getElementById('wyr-save-round').addEventListener('click', () => {
+  wyrSaveRound();
+  launchConfetti();
+});
+
+document.getElementById('wyr-reset-round').addEventListener('click', () => {
+  wyrState.currentA = null;
+  wyrState.currentB = null;
+  wyrSetCard('a', null);
+  wyrSetCard('b', null);
+  wyrCheckSaveBtn();
+  window.saveAll && window.saveAll();
+});
+
+document.getElementById('wyr-clear-history').addEventListener('click', () => {
+  wyrState.history = [];
+  wyrRenderHistory();
+  window.saveAll && window.saveAll();
+});
+
+// ─── Joke of the Day State ────
+const jokeState = {
+  jokes: [
+    { setup: 'Why don\'t scientists trust atoms?', punchline: 'Because they make up everything!' },
+    { setup: 'Why did the scarecrow win an award?', punchline: 'Because he was outstanding in his field!' },
+    { setup: 'I told my wife she was drawing her eyebrows too high.', punchline: 'She looked surprised.' },
+    { setup: 'Why can\'t you give Elsa a balloon?', punchline: 'Because she\'ll let it go!' },
+    { setup: 'What do you call fake spaghetti?', punchline: 'An impasta!' },
+    { setup: 'Why did the bicycle fall over?', punchline: 'Because it was two-tired!' },
+    { setup: 'What do you call cheese that isn\'t yours?', punchline: 'Nacho cheese!' },
+    { setup: 'Why do cows wear bells?', punchline: 'Because their horns don\'t work!' }
+  ],
+  seen: [],
+  current: null,
+  punchlineRevealed: false,
+  history: [],
+  optionsVisible: true
+};
+
+function jokeGetUnseen() {
+  return jokeState.jokes.filter((_, i) => !jokeState.seen.includes(i));
+}
+
+function jokePickRandom() {
+  const unseen = jokeGetUnseen();
+  if (!unseen.length) return null;
+  const unseenIndices = jokeState.jokes.map((_, i) => i).filter(i => !jokeState.seen.includes(i));
+  const pick = unseenIndices[Math.floor(Math.random() * unseenIndices.length)];
+  return { joke: jokeState.jokes[pick], idx: pick };
+}
+
+function jokeRenderStage() {
+  const stage = document.getElementById('joke-stage');
+  const setupEl = document.getElementById('joke-setup-text');
+  const punchlineWrap = document.getElementById('joke-punchline-wrap');
+  const punchlineEl = document.getElementById('joke-punchline-text');
+  const emojiEl = document.getElementById('joke-emoji');
+  const btn = document.getElementById('joke-btn');
+  const saveBtn = document.getElementById('joke-save-btn');
+
+  if (!jokeState.current) {
+    stage.classList.remove('has-joke');
+    setupEl.textContent = jokeState.jokes.length
+      ? 'Click "Tell me a joke!" to get today\'s joke'
+      : 'Add some jokes first, then click the button!';
+    setupEl.classList.add('placeholder-text');
+    punchlineWrap.style.display = 'none';
+    emojiEl.textContent = '😄';
+    btn.textContent = 'Tell me a joke!';
+    btn.disabled = !jokeState.jokes.length;
+    saveBtn.style.display = 'none';
+    return;
+  }
+
+  const { joke } = jokeState.current;
+  stage.classList.add('has-joke');
+  setupEl.classList.remove('placeholder-text');
+
+  if (joke.punchline) {
+    setupEl.textContent = joke.setup;
+    if (jokeState.punchlineRevealed) {
+      punchlineWrap.style.display = 'block';
+      punchlineEl.textContent = '👉 ' + joke.punchline;
+      emojiEl.textContent = '😂';
+      btn.textContent = 'Next joke →';
+      saveBtn.style.display = 'inline-flex';
+    } else {
+      punchlineWrap.style.display = 'none';
+      emojiEl.textContent = '🤔';
+      btn.textContent = 'Reveal punchline!';
+      saveBtn.style.display = 'none';
+    }
+  } else {
+    setupEl.textContent = joke.setup;
+    punchlineWrap.style.display = 'none';
+    emojiEl.textContent = '😂';
+    btn.textContent = 'Next joke →';
+    saveBtn.style.display = 'inline-flex';
+  }
+}
+
+function jokeHandleBtn() {
+  if (!jokeState.jokes.length) return;
+
+  // If no current joke, pick one
+  if (!jokeState.current) {
+    const pick = jokePickRandom();
+    if (!pick) return;
+    jokeState.current = pick;
+    jokeState.punchlineRevealed = false;
+    jokeRenderStage();
+    jokeRenderProgress();
+    playWin();
+    return;
+  }
+
+  const { joke } = jokeState.current;
+
+  // If has punchline and not yet revealed, reveal it
+  if (joke.punchline && !jokeState.punchlineRevealed) {
+    jokeState.punchlineRevealed = true;
+    jokeRenderStage();
+    launchConfetti();
+    return;
+  }
+
+  // Mark current as seen and move to next
+  if (!jokeState.seen.includes(jokeState.current.idx)) {
+    jokeState.seen.push(jokeState.current.idx);
+  }
+  jokeRenderProgress();
+
+  // Check if all seen
+  if (jokeGetUnseen().length === 0) {
+    jokeState.current = null;
+    jokeState.punchlineRevealed = false;
+    jokeRenderStage();
+    const banner = document.getElementById('joke-all-seen-banner');
+    banner.style.display = 'block';
+    setTimeout(() => {
+      jokeState.seen = [];
+      banner.style.display = 'none';
+      jokeRenderProgress();
+      jokeRenderList();
+      window.saveAll && window.saveAll();
+    }, 3000);
+    return;
+  }
+
+  const pick = jokePickRandom();
+  jokeState.current = pick;
+  jokeState.punchlineRevealed = false;
+  jokeRenderStage();
+  jokeRenderProgress();
+  playWin();
+  window.saveAll && window.saveAll();
+}
+
+function jokeRenderProgress() {
+  const wrap = document.getElementById('joke-progress-wrap');
+  const label = document.getElementById('joke-progress-label');
+  const fill = document.getElementById('joke-progress-fill');
+  const total = jokeState.jokes.length;
+  if (!total) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'flex';
+  const seen = jokeState.seen.length;
+  label.textContent = `${seen} / ${total} seen`;
+  fill.style.width = Math.round((seen / total) * 100) + '%';
+}
+
+function jokeRenderList() {
+  const el = document.getElementById('joke-items-list');
+  const badge = document.getElementById('joke-count-badge');
+  badge.textContent = jokeState.jokes.length;
+  if (!jokeState.jokes.length) {
+    el.innerHTML = '<div class="empty-state">No jokes yet. Add some or import a file.</div>';
+    return;
+  }
+  el.innerHTML = jokeState.jokes.map((j, i) => {
+    const isSeen = jokeState.seen.includes(i);
+    const display = j.punchline ? `${j.setup} | ${j.punchline}` : j.setup;
+    return `<div class="joke-item">
+      <span class="joke-item-text">${display}</span>
+      <span class="joke-item-seen ${isSeen ? '' : 'unseen'}">${isSeen ? '✓ seen' : 'unseen'}</span>
+      <button data-idx="${i}" title="Remove">×</button>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.idx);
+      jokeState.jokes.splice(idx, 1);
+      jokeState.seen = jokeState.seen.filter(s => s !== idx).map(s => s > idx ? s - 1 : s);
+      if (jokeState.current && jokeState.current.idx === idx) {
+        jokeState.current = null;
+        jokeState.punchlineRevealed = false;
+        jokeRenderStage();
+      } else if (jokeState.current && jokeState.current.idx > idx) {
+        jokeState.current.idx--;
+      }
+      jokeRenderList();
+      jokeRenderProgress();
+      window.saveAll && window.saveAll();
+    });
+  });
+}
+
+function jokeRenderHistory() {
+  const panel = document.getElementById('joke-history-panel');
+  const list = document.getElementById('joke-history-list');
+  if (!jokeState.history.length) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  list.innerHTML = jokeState.history.map(j =>
+    j.punchline
+      ? `<div class="joke-history-item"><div class="jh-setup">${j.setup}</div><div class="jh-punchline">👉 ${j.punchline}</div></div>`
+      : `<div class="joke-history-item"><div class="jh-single">${j.setup}</div></div>`
+  ).join('');
+}
+
+function jokeAddFromText(raw) {
+  const lines = raw.split(/\n+/).map(l => l.trim()).filter(Boolean);
+  let added = 0;
+  lines.forEach(line => {
+    if (line.includes('|')) {
+      const parts = line.split('|').map(p => p.trim());
+      if (parts[0]) { jokeState.jokes.push({ setup: parts[0], punchline: parts[1] || '' }); added++; }
+    } else {
+      jokeState.jokes.push({ setup: line, punchline: '' }); added++;
+    }
+  });
+  return added;
+}
+
+// Joke events
+document.getElementById('joke-btn').addEventListener('click', jokeHandleBtn);
+
+document.getElementById('joke-add-btn').addEventListener('click', () => {
+  const input = document.getElementById('joke-input');
+  const val = input.value.trim();
+  if (!val) return;
+  jokeAddFromText(val);
+  input.value = '';
+  jokeRenderList();
+  jokeRenderProgress();
+  jokeRenderStage();
+  window.saveAll && window.saveAll();
+});
+
+document.getElementById('joke-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('joke-add-btn').click();
+});
+
+document.getElementById('joke-save-btn').addEventListener('click', () => {
+  if (!jokeState.current) return;
+  jokeState.history.unshift({ ...jokeState.current.joke });
+  if (jokeState.history.length > 30) jokeState.history.pop();
+  jokeRenderHistory();
+  launchConfetti();
+  window.saveAll && window.saveAll();
+});
+
+document.getElementById('joke-reset-seen-btn').addEventListener('click', () => {
+  jokeState.seen = [];
+  jokeState.current = null;
+  jokeState.punchlineRevealed = false;
+  document.getElementById('joke-all-seen-banner').style.display = 'none';
+  jokeRenderStage();
+  jokeRenderProgress();
+  jokeRenderList();
+  window.saveAll && window.saveAll();
+});
+
+document.getElementById('joke-clear-history-btn').addEventListener('click', () => {
+  jokeState.history = [];
+  jokeRenderHistory();
+  window.saveAll && window.saveAll();
+});
+
+document.getElementById('joke-paste-btn').addEventListener('click', () => {
+  const ta = document.getElementById('joke-paste-input');
+  const count = jokeAddFromText(ta.value);
+  ta.value = '';
+  if (count) {
+    jokeRenderList();
+    jokeRenderProgress();
+    jokeRenderStage();
+    const btn = document.getElementById('joke-paste-btn');
+    btn.textContent = `✓ ${count} joke${count > 1 ? 's' : ''} added`;
+    setTimeout(() => btn.textContent = 'Import pasted text', 2000);
+    window.saveAll && window.saveAll();
+  }
+});
+
+const jokeImportArea = document.getElementById('joke-import-area');
+const jokeFileInput = document.getElementById('joke-file-input');
+jokeImportArea.addEventListener('click', () => jokeFileInput.click());
+jokeImportArea.addEventListener('dragover', e => { e.preventDefault(); jokeImportArea.classList.add('drag-over'); });
+jokeImportArea.addEventListener('dragleave', () => jokeImportArea.classList.remove('drag-over'));
+jokeImportArea.addEventListener('drop', e => {
+  e.preventDefault();
+  jokeImportArea.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) jokeReadFile(e.dataTransfer.files[0]);
+});
+jokeFileInput.addEventListener('change', e => {
+  if (e.target.files[0]) jokeReadFile(e.target.files[0]);
+});
+
+function jokeReadFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const count = jokeAddFromText(e.target.result);
+    jokeRenderList();
+    jokeRenderProgress();
+    jokeRenderStage();
+    jokeImportArea.innerHTML = `✓ Imported ${count} joke${count > 1 ? 's' : ''}`;
+    setTimeout(() => {
+      jokeImportArea.innerHTML = 'Drop a .txt or .csv file here or click to browse<br><span style="font-size:0.75rem;margin-top:4px;display:block">One joke per line. Use | to separate setup from punchline.</span>';
+    }, 2500);
+    window.saveAll && window.saveAll();
+  };
+  reader.readAsText(file);
+}
+
+const jokeOptionsToggleBtn = document.getElementById('joke-options-toggle-btn');
+const jokeOptionsCollapsible = document.getElementById('joke-options-collapsible');
+
+jokeOptionsToggleBtn.addEventListener('click', () => {
+  jokeState.optionsVisible = !jokeState.optionsVisible;
+  jokeOptionsCollapsible.classList.toggle('collapsed', !jokeState.optionsVisible);
+  jokeOptionsToggleBtn.textContent = jokeState.optionsVisible ? '▲ Hide options' : '▼ Show options';
+  jokeOptionsToggleBtn.classList.toggle('active', jokeState.optionsVisible);
+  window.saveAll && window.saveAll();
+});
+
+// ─── Fullscreen ────
+const fsBtn = document.getElementById('fs-btn');
+fsBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen();
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  const inFS = !!document.fullscreenElement;
+  fsBtn.textContent = inFS ? '✕ Exit fullscreen' : '⛶ Fullscreen';
+  fsBtn.style.borderColor = inFS ? 'var(--accent)' : '';
+  fsBtn.style.color = inFS ? 'var(--accent)' : '';
+});
+
+// ─── Sidebar Toggle ────
+const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+const sidebarCollapsible = document.getElementById('sidebar-collapsible');
+const wheelListBar = document.getElementById('wheel-list-bar');
+let sidebarVisible = true;
+
+function renderWheelListBar() {
+  wheelListBar.innerHTML = Object.keys(state.lists).map(name =>
+    `<div class="list-tab ${name === state.activeList ? 'active' : ''}" data-list="${name}">${name}</div>`
+  ).join('');
+  wheelListBar.querySelectorAll('.list-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      state.activeList = t.dataset.list;
+      renderListTabs();
+      renderNames();
+      renderDrawn();
+      renderWheelListBar();
+      drawWheel(state.rotation);
+    });
+  });
+}
+
+sidebarToggleBtn.addEventListener('click', () => {
+  sidebarVisible = !sidebarVisible;
+  sidebarCollapsible.classList.toggle('collapsed', !sidebarVisible);
+  sidebarToggleBtn.textContent = sidebarVisible ? '▲ Hide panels' : '▼ Show panels';
+  sidebarToggleBtn.classList.toggle('active', sidebarVisible);
+  wheelListBar.classList.toggle('visible', !sidebarVisible);
+  if (!sidebarVisible) renderWheelListBar();
+  window.saveAll && window.saveAll();
+});
+
+// ─── WYR Options Toggle ────
+const wyrOptionsToggleBtn = document.getElementById('wyr-options-toggle-btn');
+const wyrOptionsCollapsible = document.getElementById('wyr-options-collapsible');
+let wyrOptionsVisible = true;
+
+wyrOptionsToggleBtn.addEventListener('click', () => {
+  wyrOptionsVisible = !wyrOptionsVisible;
+  wyrOptionsCollapsible.classList.toggle('collapsed', !wyrOptionsVisible);
+  wyrOptionsToggleBtn.textContent = wyrOptionsVisible ? '▲ Hide options' : '▼ Show options';
+  wyrOptionsToggleBtn.classList.toggle('active', wyrOptionsVisible);
+  window.saveAll && window.saveAll();
+});
+
+// ─── Persistence ────
+const SAVE_KEY = 'spinpick_v1';
+
+function saveAll() {
+  try {
+    const data = {
+      // Wheel app
+      lists: state.lists,
+      drawn: state.drawn,
+      activeList: state.activeList,
+      wheelHistory: state.history,
+      wheelRotation: state.rotation,
+      activeTheme: document.body.dataset.theme,
+      colorScheme: document.getElementById('color-scheme').value,
+      spinDuration: document.getElementById('duration-slider').value,
+      soundOn: document.getElementById('sound-toggle').checked,
+      confettiOn: document.getElementById('confetti-toggle').checked,
+      removeToggle: document.getElementById('remove-toggle').checked,
+      // WYR app
+      wyrPoolA: wyrState.poolA,
+      wyrPoolB: wyrState.poolB,
+      wyrCurrentA: wyrState.currentA,
+      wyrCurrentB: wyrState.currentB,
+      wyrHistory: wyrState.history,
+      // Joke of the Day
+      jokeJokes: jokeState.jokes,
+      jokeSeen: jokeState.seen,
+      jokeHistory: jokeState.history,
+      jokeOptionsVisible: jokeState.optionsVisible,
+      // Active tab
+      activeTab: document.querySelector('.app-tab.active')?.dataset.app || 'wheel',
+      // UI state
+      sidebarVisible: sidebarVisible,
+      wyrOptionsVisible: wyrOptionsVisible
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch(e) { console.warn('Save failed:', e); }
+}
+
+function loadAll() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+
+    // ── Wheel state ──
+    if (data.lists && typeof data.lists === 'object') state.lists = data.lists;
+    if (data.drawn && typeof data.drawn === 'object') state.drawn = data.drawn;
+    // Ensure drawn keys exist for all lists
+    Object.keys(state.lists).forEach(k => { if (!state.drawn[k]) state.drawn[k] = []; });
+    if (data.activeList && state.lists[data.activeList]) state.activeList = data.activeList;
+    if (Array.isArray(data.wheelHistory)) state.history = data.wheelHistory;
+    if (typeof data.wheelRotation === 'number') state.rotation = data.wheelRotation;
+
+    // ── Settings ──
+    if (data.activeTheme) {
+      document.body.dataset.theme = data.activeTheme;
+      document.querySelectorAll('.theme-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.themeVal === data.activeTheme);
+      });
+    }
+    if (data.colorScheme) document.getElementById('color-scheme').value = data.colorScheme;
+    if (data.spinDuration) {
+      document.getElementById('duration-slider').value = data.spinDuration;
+      document.getElementById('duration-val').textContent = data.spinDuration + 's';
+    }
+    if (typeof data.soundOn === 'boolean') document.getElementById('sound-toggle').checked = data.soundOn;
+    if (typeof data.confettiOn === 'boolean') document.getElementById('confetti-toggle').checked = data.confettiOn;
+    if (typeof data.removeToggle === 'boolean') document.getElementById('remove-toggle').checked = data.removeToggle;
+
+    // ── WYR state ──
+    if (Array.isArray(data.wyrPoolA)) wyrState.poolA = data.wyrPoolA;
+    if (Array.isArray(data.wyrPoolB)) wyrState.poolB = data.wyrPoolB;
+    if (data.wyrCurrentA) wyrState.currentA = data.wyrCurrentA;
+    if (data.wyrCurrentB) wyrState.currentB = data.wyrCurrentB;
+    if (Array.isArray(data.wyrHistory)) wyrState.history = data.wyrHistory;
+
+    // ── Joke state ──
+    if (Array.isArray(data.jokeJokes)) jokeState.jokes = data.jokeJokes;
+    if (Array.isArray(data.jokeSeen)) jokeState.seen = data.jokeSeen;
+    if (Array.isArray(data.jokeHistory)) jokeState.history = data.jokeHistory;
+    if (typeof data.jokeOptionsVisible === 'boolean' && !data.jokeOptionsVisible) {
+      jokeState.optionsVisible = false;
+      document.getElementById('joke-options-collapsible').classList.add('collapsed');
+      document.getElementById('joke-options-toggle-btn').textContent = '▼ Show options';
+      document.getElementById('joke-options-toggle-btn').classList.remove('active');
+    }
+
+    // ── Active tab ──
+    if (data.activeTab) {
+      document.querySelectorAll('.app-tab').forEach(t => t.classList.toggle('active', t.dataset.app === data.activeTab));
+      document.querySelectorAll('.app-page').forEach(p => p.classList.toggle('active', p.id === 'app-' + data.activeTab));
+    }
+
+    // ── UI toggle states ──
+    if (typeof data.sidebarVisible === 'boolean' && !data.sidebarVisible) {
+      sidebarVisible = false;
+      sidebarCollapsible.classList.add('collapsed');
+      sidebarToggleBtn.textContent = '▼ Show panels';
+      sidebarToggleBtn.classList.remove('active');
+      wheelListBar.classList.add('visible');
+    }
+    if (typeof data.wyrOptionsVisible === 'boolean' && !data.wyrOptionsVisible) {
+      wyrOptionsVisible = false;
+      wyrOptionsCollapsible.classList.add('collapsed');
+      wyrOptionsToggleBtn.textContent = '▼ Show options';
+      wyrOptionsToggleBtn.classList.remove('active');
+    }
+
+    return true;
+  } catch(e) {
+    console.warn('Load failed:', e);
+    return false;
+  }
+}
+
+// Hook saveAll() into every state-mutating render call.
+// We wrap the key functions so every change auto-saves.
+const _origRenderNames = renderNames;
+renderNames = function() { _origRenderNames(); window.saveAll && window.saveAll(); };
+
+const _origRenderDrawn = renderDrawn;
+renderDrawn = function() { _origRenderDrawn(); window.saveAll && window.saveAll(); };
+
+const _origRenderListTabs = renderListTabs;
+renderListTabs = function() { _origRenderListTabs(); renderWheelListBar(); window.saveAll && window.saveAll(); };
+
+const _origShowResult = showResult;
+showResult = function(name) { _origShowResult(name); window.saveAll && window.saveAll(); };
+
+const _origWyrRenderList = wyrRenderList;
+wyrRenderList = function(pool, elId, countId) { _origWyrRenderList(pool, elId, countId); window.saveAll && window.saveAll(); };
+
+const _origWyrRenderHistory = wyrRenderHistory;
+wyrRenderHistory = function() { _origWyrRenderHistory(); window.saveAll && window.saveAll(); };
+
+// Also save on settings changes
+['sound-toggle','confetti-toggle','remove-toggle'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => window.saveAll && window.saveAll());
+});
+document.getElementById('color-scheme').addEventListener('change', () => window.saveAll && window.saveAll());
+document.getElementById('duration-slider').addEventListener('change', () => window.saveAll && window.saveAll());
+document.querySelectorAll('.theme-btn').forEach(btn => btn.addEventListener('click', () => window.saveAll && window.saveAll()));
+document.querySelectorAll('.app-tab').forEach(tab => tab.addEventListener('click', () => window.saveAll && window.saveAll()));
+
+// Save on WYR card clear / reset / pick actions (these don't go through render fns)
+const _origWyrSetCard = wyrSetCard;
+wyrSetCard = function(side, text) { _origWyrSetCard(side, text); window.saveAll && window.saveAll(); };
+
+// ─── Init ────
+const hasSave = loadAll();
+
+// Add count badge
+document.querySelector('.card .card-header .card-title').insertAdjacentHTML('afterend', '<span class="count-badge">0/0</span>');
+
+// If no saved data, use the seeded defaults (already set on wyrState above)
+renderListTabs();
+renderNames();
+renderDrawn();
+drawWheel(state.rotation);
+renderHistory();
+renderWheelListBar();
+
+// Restore WYR ui
+wyrRenderList(wyrState.poolA, 'wyr-list-a', 'wyr-count-a');
+wyrRenderList(wyrState.poolB, 'wyr-list-b', 'wyr-count-b');
+if (wyrState.currentA) wyrSetCard('a', wyrState.currentA);
+if (wyrState.currentB) wyrSetCard('b', wyrState.currentB);
+wyrCheckSaveBtn();
+wyrRenderHistory();
+
+// Show a subtle save indicator in header
+(function() {
+  const ind = document.createElement('span');
+  ind.id = 'save-ind';
+  ind.style.cssText = 'font-size:0.7rem;color:var(--text-muted);padding:4px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);transition:opacity 0.5s';
+  ind.textContent = hasSave ? '✓ Saved' : 'Auto-saves';
+  document.querySelector('.header-controls').prepend(ind);
+
+  const orig = saveAll;
+  window.saveAll = function() {
+    orig();
+    ind.textContent = '✓ Saved';
+    ind.style.opacity = '1';
+    clearTimeout(ind._t);
+    ind._t = setTimeout(() => { ind.style.opacity = '0.5'; }, 1500);
+  };
+})();
+</script>
+</body>
+</html>
